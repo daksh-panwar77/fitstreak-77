@@ -656,3 +656,78 @@ export function filterEntries(entries: Entry[], f: HistoryFilter): Entry[] {
     return true;
   });
 }
+
+/* ---------- per-activity estimates (only for finished, saved activities) ---------- */
+
+export interface ActivityMetrics {
+  /** null when counting steps makes no sense for the activity (e.g. cycling, swimming). */
+  steps: number | null;
+  /** null when the activity does not cover a distance (e.g. yoga, gym). */
+  km: number | null;
+  /** Estimated average heartbeat in beats per minute. */
+  heartRate: number;
+  kcal: number;
+}
+
+// Typical speed in km/h; activities without a distance are left out.
+const SPEED_KMH: Partial<Record<Activity, number>> = {
+  Walking: 5,
+  Running: 9,
+  Cycling: 15,
+  Swimming: 2,
+  Sports: 4,
+};
+// Stride length as a share of height, for activities done on foot.
+const STRIDE_OF_HEIGHT: Partial<Record<Activity, number>> = { Walking: 0.414, Running: 0.65, Sports: 0.5 };
+const DANCE_STEPS_PER_MIN = 100;
+// Share of the maximum heartbeat a typical session reaches.
+const EFFORT: Record<Activity, number> = {
+  Walking: 0.55,
+  Running: 0.78,
+  Cycling: 0.68,
+  Sports: 0.72,
+  Dancing: 0.65,
+  Yoga: 0.45,
+  Swimming: 0.7,
+  Gym: 0.62,
+  Other: 0.55,
+};
+
+/** Estimates for one finished activity, from its type, its minutes and the person's body details. */
+export function activityMetrics(
+  activity: Activity,
+  minutes: number,
+  profile: Pick<Profile, "weightKg" | "heightCm" | "age">,
+): ActivityMetrics {
+  const speed = SPEED_KMH[activity];
+  const distance = speed === undefined ? null : (speed * minutes) / 60;
+  const stride = STRIDE_OF_HEIGHT[activity];
+  let steps: number | null = null;
+  if (distance !== null && stride !== undefined) {
+    steps = Math.round((distance * 1000) / ((profile.heightCm / 100) * stride));
+  } else if (activity === "Dancing") {
+    steps = Math.round(minutes * DANCE_STEPS_PER_MIN);
+  }
+  const maxHeartRate = 208 - 0.7 * profile.age;
+  return {
+    steps,
+    km: distance === null ? null : Math.round(distance * 10) / 10,
+    heartRate: Math.round(maxHeartRate * EFFORT[activity]),
+    kcal: Math.round(MET[activity] * profile.weightKg * (minutes / 60)),
+  };
+}
+
+/** Steps and km added up over a set of finished activities. */
+export function totalMetrics(
+  entries: Entry[],
+  profile: Pick<Profile, "weightKg" | "heightCm" | "age">,
+): { steps: number; km: number } {
+  let steps = 0;
+  let km = 0;
+  for (const e of entries) {
+    const m = activityMetrics(e.activity, e.minutes, profile);
+    steps += m.steps ?? 0;
+    km += m.km ?? 0;
+  }
+  return { steps, km: Math.round(km * 10) / 10 };
+}

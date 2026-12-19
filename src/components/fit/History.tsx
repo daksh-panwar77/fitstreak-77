@@ -1,3 +1,5 @@
+import { Metrics } from "./Metrics";
+import { activityMetrics, type Profile } from "@/lib/fitness";
 import { useState } from "react";
 import { Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -17,12 +19,14 @@ const NO_FILTER: HistoryFilter = { search: "", activity: "", from: "", to: "" };
 
 export function History({
   entries,
+  profile,
   today,
   onAdd,
   onEdit,
   onDelete,
 }: {
   entries: Entry[];
+  profile: Profile;
   today: string;
   onAdd: () => void;
   onEdit: (e: Entry) => void;
@@ -121,6 +125,7 @@ export function History({
                   <span className="rounded-full bg-accent px-2.5 py-0.5 font-semibold">{e.minutes} min</span>
                   <span className="rounded-full bg-secondary px-2.5 py-0.5">Energy {e.energy}/5</span>
                 </p>
+                <Metrics m={activityMetrics(e.activity, e.minutes, profile)} className="mt-2 text-muted-foreground" />
               </div>
               <div className="flex shrink-0 gap-1.5">
                 <Button variant="outline" size="icon" className="size-10 rounded-xl" aria-label={`Edit ${e.activity} on ${formatDate(e.date)}`} onClick={() => onEdit(e)}>

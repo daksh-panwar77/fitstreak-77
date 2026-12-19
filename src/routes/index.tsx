@@ -16,7 +16,9 @@ import {
   bestStreak,
   coachTips,
   currentStreak,
+  activityMetrics,
   estimateCalories,
+  totalMetrics,
   quoteFor,
   smartAlerts,
   validateEntry,
@@ -150,7 +152,16 @@ function Index() {
         : [...d.entries, { ...value, id: newId(), createdAt: Date.now() }],
     }));
     setFormOpen(false);
-    if (saved) toast.success(target ? "Record updated" : "Activity added");
+    if (saved) {
+      const m = activityMetrics(value.activity, value.minutes, profile);
+      const parts = [
+        m.steps !== null ? `${m.steps.toLocaleString("en-IN")} steps` : null,
+        m.km !== null ? `${m.km} km` : null,
+        `about ${m.heartRate} bpm`,
+        `${m.kcal} kcal`,
+      ].filter((x) => x !== null);
+      toast.success(target ? "Record updated" : "Activity added", { description: `Estimated: ${parts.join(" · ")}` });
+    }
     else warnIfNotSaved(false);
   };
   const deleteEntry = (id: string) => {
@@ -202,15 +213,17 @@ function Index() {
             goal={goal}
             streak={streak}
             kcal={estimateCalories(weekEntries(entries, today), profile.weightKg)}
+            {...totalMetrics(weekEntries(entries, today), profile)}
             onAdd={openAdd}
           />
         ) : null}
         {tab === "history" ? (
-          <History entries={entries} today={today} onAdd={openAdd} onEdit={openEdit} onDelete={deleteEntry} />
+          <History entries={entries} profile={profile} today={today} onAdd={openAdd} onEdit={openEdit} onDelete={deleteEntry} />
         ) : null}
         {tab === "timer" ? (
           <MoveTimer
             timer={timer}
+            profile={profile}
             onChange={(t) => warnIfNotSaved(updateData((d) => ({ ...d, timer: t })))}
             onFinish={(activity, minutes, energy) => {
               const day = new Date();

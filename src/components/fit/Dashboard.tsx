@@ -1,5 +1,5 @@
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { AlertTriangle, CalendarCheck, Flame, Info, PartyPopper, Plus, Target, Zap } from "lucide-react";
+import { AlertTriangle, CalendarCheck, Flame, Footprints, Info, Route, PartyPopper, Plus, Target, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { SmartAlert, WeekStats } from "@/lib/fitness";
 
@@ -47,6 +47,8 @@ export function Dashboard({
   goal,
   streak,
   kcal,
+  steps,
+  km,
   onAdd,
 }: {
   name: string;
@@ -55,6 +57,8 @@ export function Dashboard({
   goal: number;
   streak: number;
   kcal: number;
+  steps: number;
+  km: number;
   onAdd: () => void;
 }) {
   return (
@@ -108,11 +112,13 @@ export function Dashboard({
         <p className="mt-2 text-right text-sm font-semibold">{stats.percent}%</p>
       </section>
 
-      <section aria-label="Key numbers" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <section aria-label="Key numbers" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
         {[
           { icon: <Zap className="size-5" />, label: "Active minutes", value: stats.total, id: "stat-minutes" },
           { icon: <CalendarCheck className="size-5" />, label: "Active days", value: `${stats.activeDays}/7`, id: "stat-days" },
           { icon: <Target className="size-5" />, label: "Weekly goal", value: `${goal} min`, id: "stat-goal" },
+          { icon: <Footprints className="size-5" />, label: "Est. steps", value: steps.toLocaleString("en-IN"), id: "stat-steps" },
+          { icon: <Route className="size-5" />, label: "Est. distance", value: `${km} km`, id: "stat-km" },
           { icon: <Flame className="size-5" />, label: "Est. energy used", value: `${kcal} kcal`, id: "stat-kcal" },
         ].map((s) => (
           <div key={s.id} className="panel">
@@ -125,6 +131,9 @@ export function Dashboard({
             <p className="text-sm text-muted-foreground">{s.label}</p>
           </div>
         ))}
+        <p className="col-span-full text-sm text-muted-foreground">
+          Steps, distance, heartbeat and energy are estimates, counted only from finished activities in the last 7 days.
+        </p>
       </section>
 
       <div className="grid gap-5 lg:grid-cols-2 sm:gap-6">

@@ -1,3 +1,5 @@
+import { Metrics } from "./Metrics";
+import { activityMetrics, type Profile } from "@/lib/fitness";
 import { useEffect, useState } from "react";
 import { Pause, Play, RotateCcw, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -21,10 +23,12 @@ function clock(ms: number): string {
 
 export function MoveTimer({
   timer,
+  profile,
   onChange,
   onFinish,
 }: {
   timer: TimerState;
+  profile: Profile;
   onChange: (t: TimerState) => void;
   /** Returns an error message when the session cannot be saved. */
   onFinish: (activity: Activity, minutes: number, energy: number) => string | null;
@@ -140,7 +144,9 @@ export function MoveTimer({
             <h2 className="text-lg font-bold">
               Save {minutes} min of {timer.activity.toLowerCase()}
             </h2>
-            <p className="text-sm text-muted-foreground">How is your energy after this session?</p>
+            <p className="text-sm text-muted-foreground">Session finished. Estimated results:</p>
+            <Metrics m={activityMetrics(timer.activity, minutes, profile)} className="mt-2" />
+            <p className="mt-3 text-sm text-muted-foreground">How is your energy after this session?</p>
           </div>
           <EnergyPicker value={energy} onChange={(v) => { setEnergy(v); setError(null); }} invalid={error !== null} />
           {error ? (
